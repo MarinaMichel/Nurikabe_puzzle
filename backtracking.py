@@ -1,7 +1,6 @@
 from grid import unknown, water, land
 import time
 
-
 # ==========================================
 # step 1: find empty cell
 # ==========================================
@@ -187,7 +186,10 @@ def is_valid(grid, clues):
 # step 7: backtracking algorithm
 # ==========================================
 
-def backtracking(grid, clues):
+def backtracking(grid, clues, stats=None):
+
+    if stats is not None:
+        stats['iterations'] = stats.get('iterations', 0) + 1
 
     empty_cell = find_empty_cell(grid)
 
@@ -202,7 +204,7 @@ def backtracking(grid, clues):
 
     if is_valid(grid, clues):
 
-        if backtracking(grid, clues):
+        if backtracking(grid, clues, stats):
             return True
 
     # undo land
@@ -213,7 +215,7 @@ def backtracking(grid, clues):
 
     if is_valid(grid, clues):
 
-        if backtracking(grid, clues):
+        if backtracking(grid, clues, stats):
             return True
 
     # undo water
