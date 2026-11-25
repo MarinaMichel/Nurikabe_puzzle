@@ -39,6 +39,9 @@ import streamlit as st
 
 from grid import create_grid, place_clues, water
 from backtracking import solve_puzzle
+from genetic_algorithm import genetic_algorithm
+from memetic_algorithm import memetic_algorithm
+
 
 MIN_SIZE = 2
 MAX_SIZE = 9
@@ -335,15 +338,34 @@ def solve_callback() -> None:
     grid = create_grid(rows, cols)
     place_clues(grid, clues)
 
-    solved, elapsed = solve_puzzle(grid, clues)
+   algorithm = st.session_state.get("algorithm", "Backtracking")
+    started = __import__("time").perf_counter()
+    if algorithm == "Backtracking":
+        solved, elapsed = solve_puzzle(grid, clues)
+        details = {}
+    elif algorithm == "Genetic Algorithm":
+        solved, result_grid, details = genetic_algorithm(
+            grid, clues, population_size=60, generations=250
+        )
+        elapsed = __import__("time").perf_counter() - started
+        grid = result_grid
+    else:
+        solved, result_grid, details = memetic_algorithm(
+            grid, clues, population_size=60, generations=250
+        )
+        elapsed = __import__("time").perf_counter() - started
+        grid = result_grid
+
 
     st.session_state["outcome"] = {
         "sig": sig,
         "status": "solved" if solved else "none",
-        "text": "No solution found.",
+        "text": "No solution found. Try a different algorithm or increase its search limits.",
         "time": elapsed,
         "grid": copy.deepcopy(grid),
         "clues": dict(clues),
+        "algorithm": algorithm,
+        "details": details,
     }
     st.session_state["sea"] = False
 
@@ -422,9 +444,10 @@ st.markdown(STATIC_CSS, unsafe_allow_html=True)
 st.markdown('<div class="brand">NURIKABE</div>', unsafe_allow_html=True)
 
 with st.container(key="controls"):
-    c1, c2 = st.columns(2)
+    c1, c2, c3 = st.columns(3)
     rows = int(c1.number_input("Rows", MIN_SIZE, MAX_SIZE, DEFAULT_SIZE, step=1, key="rows"))
     cols = int(c2.number_input("Columns", MIN_SIZE, MAX_SIZE, DEFAULT_SIZE, step=1, key="cols"))
+    c3.selectbox("Algorithm", ["Backtracking", "Genetic Algorithm", "Memetic Algorithm"], key="algorithm")
 
 st.markdown(dynamic_css(cols), unsafe_allow_html=True)
 
@@ -446,7 +469,6 @@ outcome = st.session_state.get("outcome")
 current = outcome is not None and outcome["sig"] == signature(rows, cols, clues)
 solved_now = current and outcome["status"] == "solved"
 sea_mode = st.session_state.get("sea", False)
-
 # ----- buttons -----
 with st.container(key="actions"):
     button_cols = st.columns(3 if solved_now else 2)
@@ -462,6 +484,9 @@ with st.container(key="actions"):
 # ----- result -----
 if current:
     if solved_now:
+        st.caption(f"Algorithm: {outcome.get('algorithm', 'Backtracking')} · Execution time: {outcome['time']:.6f}s")
+        if outcome.get("details"):
+            st.caption(f"Fitness: {outcome['details'].get('fitness')} · Generations: {outcome['details'].get('iterations')}")
         html = sea_html(outcome["grid"], outcome["clues"]) if sea_mode else classic_html(outcome["grid"], outcome["clues"])
         st.markdown(html, unsafe_allow_html=True)
     elif outcome["status"] == "error":
