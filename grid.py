@@ -27,5 +27,3 @@ def display_grid(grid):
 
     for row in grid:
         print(row)
-    for row in grid:
-        print(row)
