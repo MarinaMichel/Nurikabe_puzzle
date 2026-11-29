@@ -1,46 +1,19 @@
-# import streamlit as st
-
-# st.title("AI Nurikabe Solver")
-
-# st.subheader("Puzzle Configuration")
-
-# rows = st.number_input(
-#     "Number of Rows",
-#     min_value=2,
-#     max_value=20,
-#     value=5
-# )
-
-# cols = st.number_input(
-#     "Number of Columns",
-#     min_value=2,
-#     max_value=20,
-#     value=5
-# )
-
-# algorithm = st.selectbox(
-#     "Choose Algorithm",
-#     ["Backtracking", "Genetic Algorithm", "Memetic Algorithm"]
-# )
-
-# if st.button("Solve Puzzle"):
-#     st.write("Selected Algorithm:", algorithm)
-#     st.write("Grid Size:", rows, "x", cols)
 """
 Nurikabe Solver - Streamlit GUI
 ================================
 Run:  streamlit run app.py
-Keep this file next to grid.py and backtracking.py.
+Keep this file in the same folder as the other project files.
 """
 
 import copy
+import time
 
 import streamlit as st
 
 from grid import create_grid, place_clues, water
 from backtracking import solve_puzzle
-from genetic_algorithm import genetic_algorithm
-from memetic_algorithm import memetic_algorithm
+from genetic import genetic_algorithm
+from memetic import memetic_algorithm
 
 
 MIN_SIZE = 2
@@ -338,29 +311,22 @@ def solve_callback() -> None:
     grid = create_grid(rows, cols)
     place_clues(grid, clues)
 
-   algorithm = st.session_state.get("algorithm", "Backtracking")
-    started = __import__("time").perf_counter()
+    algorithm = st.session_state.get("algorithm", "Backtracking")
+    started = time.perf_counter()
     if algorithm == "Backtracking":
         solved, elapsed = solve_puzzle(grid, clues)
         details = {}
-    elif algorithm == "Genetic Algorithm":
-        solved, result_grid, details = genetic_algorithm(
-            grid, clues, population_size=60, generations=250
-        )
-        elapsed = __import__("time").perf_counter() - started
-        grid = result_grid
     else:
-        solved, result_grid, details = memetic_algorithm(
-            grid, clues, population_size=60, generations=250
-        )
-        elapsed = __import__("time").perf_counter() - started
-        grid = result_grid
-
+        if algorithm == "Genetic Algorithm":
+            solved, grid, details = genetic_algorithm(grid, clues)
+        else:
+            solved, grid, details = memetic_algorithm(grid, clues, population_size=60, generations=250)
+        elapsed = time.perf_counter() - started
 
     st.session_state["outcome"] = {
         "sig": sig,
         "status": "solved" if solved else "none",
-        "text": "No solution found. Try a different algorithm or increase its search limits.",
+        "text": "No solution found. Check the clues (adjacent clues are impossible) or try another algorithm / run again.",
         "time": elapsed,
         "grid": copy.deepcopy(grid),
         "clues": dict(clues),
@@ -469,6 +435,7 @@ outcome = st.session_state.get("outcome")
 current = outcome is not None and outcome["sig"] == signature(rows, cols, clues)
 solved_now = current and outcome["status"] == "solved"
 sea_mode = st.session_state.get("sea", False)
+
 # ----- buttons -----
 with st.container(key="actions"):
     button_cols = st.columns(3 if solved_now else 2)
