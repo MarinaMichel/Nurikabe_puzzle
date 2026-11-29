@@ -86,12 +86,14 @@ def test_solves_small_puzzles():
         assert solve_puzzle(g, c)[0]          # backtracking says solvable
         assert check_puzzle(n, n, clues, runs=3) >= 1, (n, clues)
 
+def test_wrapper_solves_and_returns_valid_board():
+    grid, clues = make(4, 4, {(3, 3): 4, (0, 0): 4, (3, 1): 1})
+    ok, best, stats = genetic_algorithm(grid, clues, seed=0)
+    assert ok and validate_solution(best, clues) and stats["fitness"] == 0
+
+
 if __name__ == "__main__":
-    test_fitness_on_valid_and_invalid()
-    test_adjacent_clues_rejected()
-    test_strict_validator_known_boards()
-    test_valid_solution_accepted()
-    test_land_cell_between_two_clues_penalized()
-    test_build_grid_keeps_clues_and_original()
-    test_solves_small_puzzles()
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
     print("All tests passed")
