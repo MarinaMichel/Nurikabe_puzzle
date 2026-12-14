@@ -1,0 +1,7 @@
+# agent files stay local
+AGENTS.md
+AGENTS/
+.agents/
+__pycache__/
+benchmark_results/
+experiment_results/
